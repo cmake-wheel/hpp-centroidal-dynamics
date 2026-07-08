@@ -2,7 +2,7 @@
 build-backend = "cmeel.build"
 requires = [
   "cmeel-boost[build] ~= 1.90.0",
-  "cmeel-cddlib[build] ~= 0.94.14",
+  "cmeel-cddlib[build] ~= 0.94.13",
   "cmeel-clp[build] ~= 1.17.9.1",
   "cmeel-coinutils[build] ~= 2.11.12",
   "cmeel-qpoases[build] ~= 3.2.1",
@@ -13,7 +13,7 @@ requires = [
 [project]
 dependencies = [
   "cmeel-boost ~= 1.90.0",
-  "cmeel-cddlib ~= 0.94.14",
+  "cmeel-cddlib ~= 0.94.13",
   "cmeel-clp ~= 1.17.9.1",
   "cmeel-qpoases ~= 3.2.1",
   "eigenpy ~= 3.13"
