@@ -3,24 +3,26 @@
  * Author: Andrea Del Prete
  */
 
-#ifdef CLP_FOUND
+#include <hpp/centroidal-dynamics/logger.hh>
 #include <hpp/centroidal-dynamics/solver_LP_clp.hh>
+#include <hpp/centroidal-dynamics/solver_LP_qpoases.hh>
+#include <iomanip>
+#include <iostream>
 
+#ifdef CLP_FOUND
 #include "coin/ClpSimplex.hpp"
 #include "coin/CoinBuild.hpp"
 #include "coin/CoinModel.hpp"
 #include "coin/CoinTime.hpp"
 #endif
 
-#include <hpp/centroidal-dynamics/logger.hh>
-#include <hpp/centroidal-dynamics/solver_LP_qpoases.hh>
-#include <iomanip>
-#include <iostream>
+#ifdef qpOASES_FOUND
 #include <qpOASES.hpp>
+USING_NAMESPACE_QPOASES
+#endif
 
 using namespace std;
 using namespace centroidal_dynamics;
-USING_NAMESPACE_QPOASES
 
 #define EPS 1e-6
 
@@ -168,17 +170,17 @@ void test_addRows() {
       int numberElements = numberRows * numberColumns;
       // Arrays will be set to default values
       model2.resize(numberRows, numberColumns);
-      double *elements = new double[numberElements];
-      CoinBigIndex *starts = new CoinBigIndex[numberColumns + 1];
-      int *rows = new int[numberElements];
+      double* elements = new double[numberElements];
+      CoinBigIndex* starts = new CoinBigIndex[numberColumns + 1];
+      int* rows = new int[numberElements];
       ;
-      int *lengths = new int[numberColumns];
+      int* lengths = new int[numberColumns];
       // Now fill in - totally unsafe but ....
       // no need as defaults to 0.0 double * columnLower = model2.columnLower();
-      double *columnUpper = model2.columnUpper();
-      double *objective = model2.objective();
-      double *rowLower = model2.rowLower();
-      double *rowUpper = model2.rowUpper();
+      double* columnUpper = model2.columnUpper();
+      double* objective = model2.objective();
+      double* rowLower = model2.rowLower();
+      double* rowUpper = model2.rowUpper();
       // Columns - objective was packed
       for (k = 0; k < 2; k++) {
         int iColumn = objIndex[k];
@@ -205,10 +207,10 @@ void test_addRows() {
       }
       starts[numberColumns] = put;
       // assign to matrix
-      CoinPackedMatrix *matrix = new CoinPackedMatrix(true, 0.0, 0.0);
+      CoinPackedMatrix* matrix = new CoinPackedMatrix(true, 0.0, 0.0);
       matrix->assignMatrix(true, numberRows, numberColumns, numberElements,
                            elements, rows, starts, lengths);
-      ClpPackedMatrix *clpMatrix = new ClpPackedMatrix(matrix);
+      ClpPackedMatrix* clpMatrix = new ClpPackedMatrix(matrix);
       model2.replaceMatrix(clpMatrix, true);
       printf("Time for 10000 addRow using hand written code is %g\n",
              CoinCpuTime() - time1);
@@ -221,15 +223,15 @@ void test_addRows() {
     int numberColumns = model.numberColumns();
 
     // Alternatively getColSolution()
-    double *columnPrimal = model.primalColumnSolution();
+    double* columnPrimal = model.primalColumnSolution();
     // Alternatively getReducedCost()
-    double *columnDual = model.dualColumnSolution();
+    double* columnDual = model.dualColumnSolution();
     // Alternatively getColLower()
-    double *columnLower = model.columnLower();
+    double* columnLower = model.columnLower();
     // Alternatively getColUpper()
-    double *columnUpper = model.columnUpper();
+    double* columnUpper = model.columnUpper();
     // Alternatively getObjCoefficients()
-    double *columnObjective = model.objective();
+    double* columnObjective = model.objective();
 
     int iColumn;
 
@@ -296,7 +298,7 @@ void test_addRows() {
       buildObject3.addRow(3, row2Index, row2Value, 1.0, 1.0);
     }
     model.addRows(buildObject3, true);
-  } catch (CoinError e) {
+  } catch (const CoinError& e) {
     e.print();
     if (e.lineNumber() >= 0)
       std::cout << "This was from a CoinAssert" << std::endl;
@@ -362,7 +364,7 @@ void test_small_LP() {
     cout << "Model status is " << model.status() << " after "
          << model.numberIterations() << " iterations - objective is "
          << model.objectiveValue() << endl;
-    const double *solution;
+    const double* solution;
     solution = model.getColSolution();
     // We could then print the solution or examine it.
     cout << "Solution is: ";
@@ -376,6 +378,7 @@ void test_small_LP() {
 int main() {
   cout << "Test LP Solvers (1 means ok, 0 means error)\n\n";
 
+#ifdef qpOASES_FOUND
   {
     cout << "TEST QP OASES ON A SMALL 2-VARIABLE LP";
     /* Setup data of first LP. */
@@ -402,14 +405,20 @@ int main() {
       cout << "[ERROR] QpOases could not solve the LP problem, error code: "
            << res << endl;
   }
+#endif
 
   {
     cout << "\nTEST READ-WRITE METHODS OF SOLVER_LP_ABSTRACT\n";
-    Solver_LP_abstract *solverOases =
-        Solver_LP_abstract::getNewSolver(SOLVER_LP_QPOASES);
+    Solver_LP_abstract* solverOases = Solver_LP_abstract::getNewSolver(
+#ifdef qpOASES_FOUND
+        SOLVER_LP_QPOASES
+#else
+        SOLVER_LP_CLP
+#endif
+    );
     const int n = 3;
     const int m = 4;
-    const char *filename = "small_3_x_4_LP.dat";
+    const char* filename = "small_3_x_4_LP.dat";
     VectorX c = VectorX::Random(n);
     VectorX lb = -100 * VectorX::Ones(n);
     VectorX ub = 100 * VectorX::Ones(n);
@@ -439,10 +448,11 @@ int main() {
          << endl;
   }
 
+#ifdef qpOASES_FOUND
   {
     cout << "\nTEST QP OASES ON SOME LP PROBLEMS\n";
     string file_path = "../test_data/";
-    Solver_LP_abstract *solverOases =
+    Solver_LP_abstract* solverOases =
         Solver_LP_abstract::getNewSolver(SOLVER_LP_QPOASES);
     const int PROBLEM_NUMBER = 14;
     string problem_filenames[PROBLEM_NUMBER] = {
@@ -463,7 +473,7 @@ int main() {
     VectorX c, lb, ub, Alb, Aub, realSol, sol;
     MatrixXX A;
     for (int i = 0; i < PROBLEM_NUMBER; i++) {
-      string &problem_filename = problem_filenames[i];
+      string& problem_filename = problem_filenames[i];
       if (!solverOases->readLpFromFile(file_path + problem_filename + ".dat", c,
                                        lb, ub, A, Alb, Aub)) {
         SEND_ERROR_MSG("Error while reading LP from file " + problem_filename);
@@ -499,15 +509,14 @@ int main() {
         }
       }
     }
-
-    return 0;
   }
+#endif
 
 #ifdef CLP_FOUND
   test_addRows();
   test_small_LP();
 
-  Solver_LP_abstract *solver = Solver_LP_abstract::getNewSolver(SOLVER_LP_CLP);
+  Solver_LP_abstract* solver = Solver_LP_abstract::getNewSolver(SOLVER_LP_CLP);
   Vector3 c, lb, ub, x;
   MatrixXX A(2, 3);
   Vector2 Alb, Aub;
@@ -520,9 +529,11 @@ int main() {
   if (solver->solve(c, lb, ub, A, Alb, Aub, x) == LP_STATUS_OPTIMAL) {
     cout << "solver_LP_clp solved the problem\n";
     cout << "The solution is " << x.transpose() << endl;
-  } else
+  } else {
     cout << "solver_LP_clp failed to solve the problem\n";
+    return 1;
+  }
 #endif
 
-  return 1;
+  return 0;
 }
